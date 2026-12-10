@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz — Algonova Academy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="quiz-page">
+    <main class="quiz-shell">
+        <nav class="topbar" aria-label="Navigasi utama">
+            <a class="brand" href="{{ url_for('index') }}" aria-label="Algonova Academy, kembali ke beranda">
+                <span class="brand-mark">A</span>
+                <span>Algonova</span>
+            </a>
+            <a class="back-link" href="{{ url_for('quiz') }}">← Semua quiz</a>
+        </nav>
+
+        {% if selected_quiz %}
+        <section class="quiz-workspace">
+            <header class="quiz-header">
+                <div>
+                    <span class="eyebrow">Kuis aktif</span>
+                    <h1>{{ selected_quiz.name }}</h1>
+                    <p>{{ selected_quiz.description }}</p>
+                </div>
+                <div class="progress-card">
+                    <span id="questionNumber">1</span>
+                    <small>/ {{ questions|length }} soal</small>
+                </div>
+            </header>
+
+            {% if questions|length > 0 %}
+            <div class="progress-track" aria-hidden="true">
+                <span id="progressBar"></span>
+            </div>
+
+            <section class="question-card" id="questionCard">
+                <div class="question-meta">
+                    <span id="questionLabel">Pertanyaan 1</span>
+                    <span class="difficulty">Dasar</span>
+                </div>
+
+                <h2 id="questionText">{{ questions[0].question }}</h2>
+
+                <div class="answer-list" id="answerList">
+                    {% set answers = [questions[0].correct, questions[0].wrong1, questions[0].wrong2, questions[0].wrong3] %}
+                    {% for answer in answers %}
+                    <button class="answer-option" type="button" data-answer="{{ answer }}">
+                        <span class="option-letter">{{ 'ABCD'[loop.index0] }}</span>
+                        <span>{{ answer }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+
+                <div class="question-actions">
+                    <button class="secondary-button" id="previousButton" type="button" disabled>← Sebelumnya</button>
+                    <button class="primary-button" id="nextButton" type="button" disabled>Jawab & lanjut →</button>
+                </div>
+            </section>
+
+            <section class="result-card" id="resultCard" hidden>
+                <div class="result-icon">✓</div>
+                <span class="eyebrow">Kuis selesai</span>
+                <h2 id="resultTitle">Hasil kamu</h2>
+                <p><strong id="scoreText">0/0</strong> jawaban benar</p>
+                <div class="result-actions">
+                    <button class="primary-button" id="retryButton" type="button">Coba lagi</button>
+                    <a class="secondary-button" href="{{ url_for('quiz') }}">Pilih quiz lain</a>
+                </div>
+            </section>
+
+            <script type="application/json" id="quizData">
+                {{ questions | tojson }}
+            </script>
+            {% else %}
+            <section class="empty-state">
+                <h2>Belum ada soal</h2>
+                <p>Quiz ini belum memiliki pertanyaan di database.</p>
+                <a class="primary-button" href="{{ url_for('quiz') }}">Lihat quiz lain</a>
+            </section>
+            {% endif %}
+        </section>
+
+        {% else %}
+        <section class="quiz-library">
+            <header class="library-hero">
+                <div>
+                    <span class="eyebrow">Pusat latihan</span>
+                    <h1>Asah kemampuanmu.</h1>
+                    <p>Pilih quiz, jawab setiap pertanyaan, dan lihat hasil belajarmu.</p>
+                </div>
+                <div class="hero-stat">
+                    <strong>{{ quizzes|length }}</strong>
+                    <span>Quiz tersedia</span>
+                </div>
+            </header>
+
+            {% if error %}
+            <div class="error-banner">{{ error }}</div>
+            {% endif %}
+
+            <section class="quiz-list-section">
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">Pilihan untukmu</span>
+                        <h2>Mulai belajar</h2>
+                    </div>
+                </div>
+
+                <div class="quiz-grid">
+                    {% for quiz in quizzes %}
+                    <article class="quiz-card">
+                        <div class="quiz-card-top">
+                            <span class="subject-icon">{{ quiz.name[0] }}</span>
+                            <span class="question-count">{{ quiz.question_count }} soal</span>
+                        </div>
+                        <h3>{{ quiz.name }}</h3>
+                        <p>{{ quiz.description }}</p>
+                        <a class="card-link" href="{{ url_for('take_quiz', quiz_id=quiz.id) }}">
+                            Mulai quiz <span aria-hidden="true">→</span>
+                        </a>
+                    </article>
+                    {% else %}
+                    <div class="empty-state">
+                        <h2>Belum ada quiz</h2>
+                        <p>Tambahkan quiz dan pertanyaan melalui database.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </section>
+        {% endif %}
+    </main>
+
+    {% if selected_quiz and questions|length > 0 %}
+    <script>
+        const data = JSON.parse(document.getElementById('quizData').textContent);
+        let currentIndex = 0;
+        let score = 0;
+        const selectedAnswers = new Array(data.length).fill(null);
+
+        const questionText = document.getElementById('questionText');
+        const answerList = document.getElementById('answerList');
+        const questionNumber = document.getElementById('questionNumber');
+        const questionLabel = document.getElementById('questionLabel');
+        const progressBar = document.getElementById('progressBar');
+        const nextButton = document.getElementById('nextButton');
+        const previousButton = document.getElementById('previousButton');
+        const questionCard = document.getElementById('questionCard');
+        const resultCard = document.getElementById('resultCard');
+
+        function shuffle(items) {
+            return [...items].sort(() => Math.random() - 0.5);
+        }
+
+        function renderQuestion() {
+            const item = data[currentIndex];
+            const answers = shuffle([item.correct, item.wrong1, item.wrong2, item.wrong3]);
+
+            questionText.textContent = item.question;
+            questionNumber.textContent = currentIndex + 1;
+            questionLabel.textContent = `Pertanyaan ${currentIndex + 1}`;
+            progressBar.style.width = `${((currentIndex + 1) / data.length) * 100}%`;
+            previousButton.disabled = currentIndex === 0;
+            nextButton.disabled = selectedAnswers[currentIndex] === null;
+            nextButton.textContent = currentIndex === data.length - 1 ? 'Lihat hasil →' : 'Jawab & lanjut →';
+
+            answerList.innerHTML = '';
+            answers.forEach((answer, index) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'answer-option';
+                button.dataset.answer = answer;
+                button.innerHTML = `<span class="option-letter">${'ABCD'[index]}</span><span></span>`;
+                button.lastElementChild.textContent = answer;
+
+                if (selectedAnswers[currentIndex] === answer) {
+                    button.classList.add('selected');
+                }
+
+                button.addEventListener('click', () => selectAnswer(answer, button));
+                answerList.appendChild(button);
+            });
+        }
+
+        function selectAnswer(answer, button) {
+            selectedAnswers[currentIndex] = answer;
+            document.querySelectorAll('.answer-option').forEach(option => option.classList.remove('selected'));
+            button.classList.add('selected');
+            nextButton.disabled = false;
+        }
+
+        nextButton.addEventListener('click', () => {
+            if (currentIndex < data.length - 1) {
+                currentIndex += 1;
+                renderQuestion();
+            } else {
+                score = data.reduce((total, item, index) =>
+                    total + (selectedAnswers[index] === item.correct ? 1 : 0), 0);
+                questionCard.hidden = true;
+                document.querySelector('.progress-track').hidden = true;
+                resultCard.hidden = false;
+                document.getElementById('scoreText').textContent = `${score}/${data.length}`;
+                document.getElementById('resultTitle').textContent =
+                    score === data.length ? 'Sempurna!' : score >= data.length / 2 ? 'Bagus sekali!' : 'Terus berlatih!';
+            }
+        });
+
+        previousButton.addEventListener('click', () => {
+            if (currentIndex > 0) {
+                currentIndex -= 1;
+                renderQuestion();
+            }
+        });
+
+        document.getElementById('retryButton').addEventListener('click', () => {
+            currentIndex = 0;
+            score = 0;
+            selectedAnswers.fill(null);
+            questionCard.hidden = false;
+            document.querySelector('.progress-track').hidden = false;
+            resultCard.hidden = true;
+            renderQuestion();
+        });
+
+        renderQuestion();
+    </script>
+    {% endif %}
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Algonova</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <header class="hero">
+            <span class="eyebrow">Algonova Academy</span>
+            <h1>Quiz Algonova</h1>
+            <p>Uji pengetahuanmu tentang Python dan Web. Pilih salah satu quiz di bawah.</p>
+        </header>
+
+        <section class="learning">
+            <h2>Yang akan kamu pelajari</h2>
+            <ul>
+                <li>Membuat halaman web dengan HTML</li>
+                <li>Menyimpan soal di database</li>
+                <li>Membuat web app dengan Flask</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Daftar Quiz</h2>
+            <div class="quiz-grid">
+                {% for quiz in quizzes %}
+                <article class="kartu">
+                    <span class="quiz-label">{{ 'Python' if 'Python' in quiz.name else 'Web' }}</span>
+                    <h3>{{ quiz.name }}</h3>
+                    <p>{{ quiz.description }}</p>
+                    <a href="{{ url_for('take_quiz', quiz_id=quiz.id) }}">Mulai Quiz <span aria-hidden="true">→</span></a>
+                </article>
+                {% else %}
+                <article class="kartu">
+                    <span class="quiz-label">Belum tersedia</span>
+                    <h3>Quiz belum ada</h3>
+                    <p>Tambahkan data quiz ke database.</p>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="suggestion">
+            <div>
+                <span class="eyebrow">Kontribusi</span>
+                <h2>Punya usulan soal?</h2>
+                <p>Kirim ide pertanyaanmu dan bantu teman-teman belajar.</p>
+            </div>
+            <form>
+                <div class="field">
+                    <label for="nama">Nama kamu</label>
+                    <input type="text" id="nama" name="nama" placeholder="Masukkan nama">
+                </div>
+                <div class="field">
+                    <label for="soal">Usulan soal</label>
+                    <textarea id="soal" name="soal" rows="4" placeholder="Tulis usulan soal..."></textarea>
+                </div>
+                <button type="submit">Kirim Usulan</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>
