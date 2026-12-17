@@ -1,6 +1,16 @@
+import os
+import shutil
 import sqlite3
+import tempfile
 
-DB = "quiz.db"
+BUNDLED_DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "quiz.db")
+
+if os.environ.get("VERCEL"):
+    DB = os.path.join(tempfile.gettempdir(), "quiz.db")
+    if not os.path.exists(DB) and os.path.exists(BUNDLED_DB):
+        shutil.copyfile(BUNDLED_DB, DB)
+else:
+    DB = BUNDLED_DB
 
 
 def buat_tabel():
